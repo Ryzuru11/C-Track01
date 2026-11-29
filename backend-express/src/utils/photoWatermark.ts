@@ -25,25 +25,12 @@ function formatJakartaTime(date: Date): string {
 }
 
 /**
- * Mengambil gambar peta statis dari OpenStreetMap Tile Server
+ * Mengambil gambar peta statis dari OpenStreetMap Tile Server (Gratis)
  */
 async function fetchStaticMap(lat: number, lon: number, width: number, height: number): Promise<string> {
   try {
     const zoom = 16;
-    // Menggunakan OSM Tile server (format: z/x/y)
-    // Karena OSM tidak punya API static map langsung, kita mengambil area sekitar
-    // Namun untuk static map gratis tanpa API key, kita tetap gunakan layanan tile aggregator yang mendukung format ini
-    const url = `https://tiles.stadiamaps.com/static/alidade_smooth/${zoom}/${lat}/${lon}/600x400@2x.png?api_key=YOUR_API_KEY_OR_PUBLIC_FALLBACK`;
-    
-    // Sebagai fallback gratisan yang benar-benar OSM:
-    const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lon-0.005},${lat-0.005},${lon+0.005},${lat+0.005}&layer=mapnik`;
-    
-    // Karena OSM tidak menyediakan gambar statis tanpa API KEY atau layanan pihak ke-3, 
-    // kita gunakan pendekatan yang lebih tangguh:
-    const fallbackUrl = `https://tile.openstreetmap.org/${zoom}/...`; // Ini memerlukan perhitung tile
-
-    // Untuk implementasi paling stabil tanpa API key dan sesuai permintaan OSM:
-    // Kita gunakan OpenStreetMap Static Maps generator (misal dari layanan publik)
+    // Menggunakan staticmap.openstreetmap.de sebagai provider gratisan standar
     const apiUrl = `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=${width}x${height}&maptype=mapnik&markers=${lat},${lon},blue-marker`;
 
     const response = await axios.get(apiUrl, { responseType: 'arraybuffer' });
@@ -51,7 +38,6 @@ async function fetchStaticMap(lat: number, lon: number, width: number, height: n
     return `data:image/png;base64,${base64}`;
   } catch (error) {
     console.error('❌ Gagal mengambil peta OSM:', error);
-    // Fallback: mengembalikan string penanda error agar tidak diam-diam kosong
     return 'ERROR_MAP';
   }
 }
