@@ -75,6 +75,25 @@ describe('fileStorage', () => {
     expect(await sharp(storage.getThumbnailPath(filename)).metadata()).toMatchObject({ width: 300, height: 300 });
   });
 
+  it('saves a watermarked photo wider than the maximum output width', async () => {
+    const { filename } = await storage.saveImageToDisk(await pngBase64(2340, 4160), {
+      createThumbnail: false,
+      watermark: {
+        latitude: -6.2,
+        longitude: 106.8,
+        taskLatitude: -6.2,
+        taskLongitude: 106.8,
+        serverCapturedAt: new Date('2026-11-24T10:00:00.000Z'),
+      },
+    });
+
+    expect(await sharp(storage.getImagePath(filename)).metadata()).toMatchObject({
+      format: 'jpeg',
+      width: 1920,
+      height: 3413,
+    });
+  });
+
   it.each([
     ['empty data', ''],
     ['non-base64 characters', 'not base64!!'],

@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CapturedReportPhoto, reportsAPI, tasksAPI } from '@/services/api';
 import { API_BASE_URL } from '@/config/api.config';
 import { showToast, showDialog } from '@/utils/alert';
+import { REPORT_DRAFT_KEY_PREFIX } from '@/utils/reportDrafts';
 
 interface LocationPoint {
   id: string;
@@ -215,7 +216,7 @@ export default function ReportDetailScreen() {
 
   const loadDraft = async () => {
     try {
-      const draftKey = `report_draft_${taskData?.taskId}`;
+      const draftKey = `${REPORT_DRAFT_KEY_PREFIX}${taskData?.taskId}`;
       const draftJson = await AsyncStorage.getItem(draftKey);
 
       if (draftJson) {
@@ -386,7 +387,7 @@ export default function ReportDetailScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const draftKey = `report_draft_${taskData?.taskId}`;
+              const draftKey = `${REPORT_DRAFT_KEY_PREFIX}${taskData?.taskId}`;
               await AsyncStorage.removeItem(draftKey);
               setHasDraft(false);
               setReportDescription('');
@@ -604,7 +605,7 @@ export default function ReportDetailScreen() {
       };
 
       await AsyncStorage.setItem(
-        `report_draft_${taskData?.taskId || report.id}`,
+        `${REPORT_DRAFT_KEY_PREFIX}${taskData?.taskId || report.id}`,
         JSON.stringify(draftData)
       );
 
@@ -755,7 +756,7 @@ export default function ReportDetailScreen() {
               console.log('Report submitted successfully:', response);
 
               // Delete draft after successful submission
-              const draftKey = `report_draft_${taskData?.taskId || report.id}`;
+              const draftKey = `${REPORT_DRAFT_KEY_PREFIX}${taskData?.taskId || report.id}`;
               await AsyncStorage.removeItem(draftKey);
 
               setIsSubmitting(false);
