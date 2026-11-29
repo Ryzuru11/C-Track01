@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useGpsGuard } from '@/hooks/useGpsGuard';
 import UserAvatar from '@/components/UserAvatar';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, RefreshControl, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, RefreshControl, Image, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -11,6 +11,7 @@ import { tasksAPI } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import { LocationTrackingService } from '@/services/locationTrackingRefactored';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { findUnfinishedPreviousTask, type TaskAssignmentSummary } from '@/utils/reportDrafts';
 
 const cTrackLogo = require('@/assets/images/C-Track.png');
 
@@ -48,6 +49,10 @@ export default function HomeScreen() {
   const [statistics, setStatistics] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [showAllTasks, setShowAllTasks] = useState(false);
+  const [draftWarning, setDraftWarning] = useState<{
+    previousTask: TaskAssignmentSummary;
+    targetTaskId: string;
+  } | null>(null);
 
   const filterOptions = ['Semua', 'Menunggu', 'Berjalan', 'Selesai'];
 
@@ -169,6 +174,59 @@ export default function HomeScreen() {
     } catch (error: any) {
       alert(error.message || 'Failed to start task');
     }
+  };
+
+  const openTaskDetail = async (task: any) => {
+    const navigateToTask = () => router.push(`/task-detail?taskId=${task.takenTaskId}`);
+
+    try {
+      const draftKeys = await AsyncStorage.getAllKeys();
+      const unfinishedTask = findUnfinishedPreviousTask(
+        myTasks,
+        task.takenTaskId,
+        draftKeys,
+        currentUserId ? String(currentUserId) : null
+      );
+
+      if (unfinishedTask) {
+        setDraftWarning({
+          previousTask: unfinishedTask,
+          targetTaskId: task.takenTaskId,
+        });
+        return;
+      }
+
+      navigateToTask();
+    } catch (error) {
+      console.error('Gagal memeriksa draf tugas:', error);
+      Alert.alert(
+        'Draf Tidak Dapat Diperiksa',
+        'Aplikasi tidak dapat memeriksa draf tugas sebelumnya. Coba buka tugas lagi.',
+        [{ text: 'OK' }]
+      );
+    }
+  };
+
+  const handleDraftWarningOk = () => {
+    if (!draftWarning) return;
+
+    const { targetTaskId } = draftWarning;
+    setDraftWarning(null);
+    router.push(`/task-detail?taskId=${targetTaskId}`);
+  };
+
+  const formatDraftDate = (date?: string | Date | null) => {
+    if (!date) return null;
+
+    const datePart = typeof date === 'string' ? date.slice(0, 10) : date.toISOString().slice(0, 10);
+    const [year, month, day] = datePart.split('-').map(Number);
+    if (!year || !month || !day) return null;
+
+    return new Date(year, month - 1, day).toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   };
 
   const getStatusColor = (status: string) => {
@@ -325,7 +383,7 @@ export default function HomeScreen() {
         <Text style={styles.sectionTitle}>Tugas Sedang Dikerjakan</Text>
         <TouchableOpacity
           style={[styles.activeTaskCard, { borderLeftColor: getStatusColor(getTaskStatus(activeTask)) }]}
-          onPress={() => router.push(`/task-detail?taskId=${activeTask.takenTaskId}`)}
+          onPress={() => openTaskDetail(activeTask)}
         >
           <View style={styles.activeTaskHeader}>
             <View style={styles.activeTaskBadge}>
@@ -350,7 +408,7 @@ export default function HomeScreen() {
           <View style={styles.activeTaskActions}>
             <TouchableOpacity
               style={styles.activeTaskButton}
-              onPress={() => router.push(`/task-detail?taskId=${activeTask.takenTaskId}`)}
+              onPress={() => openTaskDetail(activeTask)}
             >
               <IconSymbol size={16} name="eye.fill" color="#FFFFFF" />
               <Text style={styles.activeTaskButtonText}>Lihat Detail</Text>
@@ -417,7 +475,7 @@ export default function HomeScreen() {
         )}
         <TouchableOpacity
           style={styles.detailButton}
-          onPress={() => router.push(`/task-detail?taskId=${task.takenTaskId}`)}
+          onPress={() => openTaskDetail(task)}
         >
           <Text style={styles.detailButtonText}>Detail</Text>
           <IconSymbol size={14} name="arrow.right.circle.fill" color="#FFFFFF" />
@@ -568,6 +626,46 @@ export default function HomeScreen() {
           {renderTasksContent()}
         </View>
       </ScrollView>
+
+      <Modal
+        visible={draftWarning !== null}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => setDraftWarning(null)}
+      >
+        <View style={styles.draftWarningOverlay}>
+          <View style={styles.draftWarningCard}>
+            <MaterialCommunityIcons
+              name="alert-circle-outline"
+              size={54}
+              color="#F04452"
+              style={styles.draftWarningIcon}
+            />
+            <Text style={styles.draftWarningTitle}>Tugas Belum Diselesaikan</Text>
+            <Text style={styles.draftWarningMessage}>
+                Tugas sebelumnya masih berjalan atau laporannya tersimpan sebagai draf.
+            </Text>
+            {draftWarning?.previousTask.task?.location ? (
+              <Text style={styles.draftWarningDetail}>
+                Lokasi: {draftWarning.previousTask.task.location}
+              </Text>
+            ) : null}
+            {formatDraftDate(draftWarning?.previousTask.date) ? (
+              <Text style={styles.draftWarningDetail}>
+                Jadwal: {formatDraftDate(draftWarning?.previousTask.date)}
+              </Text>
+            ) : null}
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.draftWarningButton}
+              onPress={handleDraftWarningOk}
+            >
+              <Text style={styles.draftWarningButtonText}>Oke</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -576,6 +674,61 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f7',
+  },
+  draftWarningOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.32)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 28,
+  },
+  draftWarningCard: {
+    width: '100%',
+    maxWidth: 340,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 22,
+    paddingTop: 24,
+    paddingBottom: 18,
+  },
+  draftWarningIcon: {
+    marginBottom: 12,
+  },
+  draftWarningTitle: {
+    color: '#202124',
+    fontSize: 17,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginBottom: 5,
+  },
+  draftWarningMessage: {
+    color: '#666666',
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  draftWarningDetail: {
+    alignSelf: 'stretch',
+    color: '#757575',
+    fontSize: 11,
+    lineHeight: 16,
+    textAlign: 'center',
+  },
+  draftWarningButton: {
+    minWidth: 96,
+    alignItems: 'center',
+    backgroundColor: '#111111',
+    borderRadius: 7,
+    paddingHorizontal: 20,
+    paddingVertical: 9,
+    marginTop: 16,
+  },
+  draftWarningButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
   header: {
     flexDirection: 'row',
