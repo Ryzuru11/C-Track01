@@ -23,7 +23,7 @@ model User {
   password        String         @db.VarChar(255)
   rememberToken   String?        @map("remember_token") @db.VarChar(100)
   createdAt       DateTime?      @map("created_at") @db.Timestamp(0)
-  updatedAt       DateTime?      @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt       DateTime?      @map("updated_at") @db.DateTime(0)
 
   locations     Location[]
   modelHasRoles ModelHasRole[]
@@ -58,7 +58,7 @@ model Task {
   status         String      @default("active") @db.VarChar(255)
   manualOverride Boolean     @default(false) @map("manual_override")
   createdAt      DateTime?   @map("created_at") @db.Timestamp(0)
-  updatedAt      DateTime?   @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt      DateTime?   @map("updated_at") @db.DateTime(0)
   takenTasks     TakenTask[]
 
   // Pembuat task + snapshot nama role saat task dibuat (badge "Dibuat oleh {Role}")
@@ -81,7 +81,7 @@ model TakenTask {
   date         DateTime?     @db.Date
   status       String        @default("in_progress") @db.VarChar(255)
   createdAt    DateTime?     @map("created_at") @db.Timestamp(0)
-  updatedAt    DateTime?     @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt    DateTime?     @map("updated_at") @db.DateTime(0)
   locations    Location[]
   reports      Report[]
   task         Task          @relation(fields: [taskId], references: [taskId], onDelete: Cascade, onUpdate: Restrict, map: "taken_tasks_task_id_foreign")
@@ -104,7 +104,7 @@ model Team {
   leaderId    String?      @map("leader_id") @db.Char(36)
   status      String       @default("active") @db.VarChar(20)
   createdAt   DateTime?    @map("created_at") @db.Timestamp(0)
-  updatedAt   DateTime?    @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt   DateTime?    @map("updated_at") @db.DateTime(0)
 
   leader     User?      @relation("TeamLeader", fields: [leaderId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   users      User[]     @relation("TeamMembers")
@@ -125,7 +125,7 @@ model Location {
   trackingStatus locations_tracking_status @default(auto) @map("tracking_status")
   recordedAt     DateTime                  @default(now()) @map("recorded_at") @db.Timestamp(0)
   createdAt      DateTime?                 @map("created_at") @db.Timestamp(0)
-  updatedAt      DateTime?                 @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt      DateTime?                 @map("updated_at") @db.DateTime(0)
   takenTask      TakenTask                 @relation(fields: [takenTaskId], references: [takenTaskId], onDelete: Cascade, onUpdate: Restrict, map: "locations_taken_task_id_foreign")
   user           User                      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict, map: "locations_user_id_foreign")
 
@@ -144,7 +144,7 @@ model Report {
   image        String?   @db.LongText
   status       String    @default("OPEN") @db.VarChar(20)
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt    DateTime? @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt    DateTime? @map("updated_at") @db.DateTime(0)
 
   takenTask    TakenTask @relation(fields: [takenTaskId], references: [takenTaskId], onDelete: Cascade)
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -163,7 +163,7 @@ model Comment {
   deleted         Boolean   @default(false)
   isReplyToReport Boolean   @default(false) @map("is_reply_to_report")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamp(0)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt       DateTime  @map("updated_at") @db.DateTime(0)
 
   report Report @relation(fields: [reportId], references: [reportId], onDelete: Cascade)
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -202,7 +202,7 @@ model Permission {
   description         String?              @db.Text
   sortOrder           Int                  @default(0) @map("sort_order")
   createdAt           DateTime?            @map("created_at") @db.Timestamp(0)
-  updatedAt           DateTime?            @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt           DateTime?            @map("updated_at") @db.DateTime(0)
   modelHasPermissions ModelHasPermission[]
   roleHasPermissions  RoleHasPermission[]
 
@@ -221,8 +221,8 @@ model Role {
   isSystem           Boolean             @default(false) @map("is_system")
   color              String?             @db.VarChar(20)
   showTaskBadge      Boolean             @default(false) @map("show_task_badge")
-  createdAt          DateTime?           @map("created_at") @db.Timestamp(0)
-  updatedAt          DateTime?           @updatedAt @map("updated_at") @db.Timestamp(0)
+  createdAt     DateTime? @map("created_at") @db.Timestamp(0)
+  updatedAt     DateTime? @map("updated_at") @db.DateTime(0)
   modelHasRoles      ModelHasRole[]
   roleHasPermissions RoleHasPermission[]
 
@@ -282,7 +282,7 @@ model PersonalAccessToken {
   lastUsedAt    DateTime? @map("last_used_at") @db.Timestamp(0)
   expiresAt     DateTime? @map("expires_at") @db.Timestamp(0)
   createdAt     DateTime? @map("created_at") @db.Timestamp(0)
-  updatedAt     DateTime? @updatedAt @map("updated_at") @db.Timestamp(0)
+  updatedAt     DateTime? @map("updated_at") @db.DateTime(0)
 
   @@index([tokenableType, tokenableId], map: "personal_access_tokens_tokenable_type_tokenable_id_index")
   @@map("personal_access_tokens")

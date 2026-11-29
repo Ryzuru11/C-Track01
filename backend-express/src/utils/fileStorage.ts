@@ -113,7 +113,7 @@ export async function saveImageToDisk(
     if (opts.watermark) {
       sharpInstance = sharpInstance.composite([
         {
-          input: buildPhotoWatermarkSvg(metadata.width!, opts.watermark),
+          input: await buildPhotoWatermarkSvg(metadata.width!, opts.watermark),
           gravity: 'south',
         },
       ]);
