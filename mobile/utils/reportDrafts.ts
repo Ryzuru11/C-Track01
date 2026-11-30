@@ -20,6 +20,12 @@ export function findUnfinishedPreviousTask(
   const targetIndex = tasks.findIndex((task) => task.takenTaskId === targetTakenTaskId);
   if (targetIndex < 0) return undefined;
 
+  const targetTask = tasks[targetIndex];
+  const targetUserStatus = currentUserId
+    ? targetTask.userStatuses?.[currentUserId]
+    : undefined;
+  if ((targetUserStatus || targetTask.status) === 'in_progress') return undefined;
+
   const savedDraftKeys = new Set(draftKeys);
 
   return tasks.find((task, index) => {

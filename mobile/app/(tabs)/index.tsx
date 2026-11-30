@@ -51,7 +51,6 @@ export default function HomeScreen() {
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [draftWarning, setDraftWarning] = useState<{
     previousTask: TaskAssignmentSummary;
-    targetTaskId: string;
   } | null>(null);
 
   const filterOptions = ['Semua', 'Menunggu', 'Berjalan', 'Selesai'];
@@ -191,7 +190,6 @@ export default function HomeScreen() {
       if (unfinishedTask) {
         setDraftWarning({
           previousTask: unfinishedTask,
-          targetTaskId: task.takenTaskId,
         });
         return;
       }
@@ -208,11 +206,7 @@ export default function HomeScreen() {
   };
 
   const handleDraftWarningOk = () => {
-    if (!draftWarning) return;
-
-    const { targetTaskId } = draftWarning;
     setDraftWarning(null);
-    router.push(`/task-detail?taskId=${targetTaskId}`);
   };
 
   const formatDraftDate = (date?: string | Date | null) => {

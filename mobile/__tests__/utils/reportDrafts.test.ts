@@ -43,6 +43,15 @@ describe('findUnfinishedPreviousTask', () => {
     ).toBeUndefined();
   });
 
+  it('does not warn when opening the task that is already in progress', () => {
+    const tasks = [
+      { takenTaskId: 'target', status: 'in_progress' },
+      { takenTaskId: 'another-task', status: 'in_progress' },
+    ];
+
+    expect(findUnfinishedPreviousTask(tasks, 'target', [], null)).toBeUndefined();
+  });
+
   it('uses the current user status instead of another teammate being in progress', () => {
     const tasks = [
       { takenTaskId: 'task-2', status: 'pending' },
