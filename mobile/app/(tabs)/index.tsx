@@ -11,7 +11,7 @@ import { tasksAPI } from '@/services/api';
 import { useAppContext } from '@/context/AppContext';
 import { LocationTrackingService } from '@/services/locationTrackingRefactored';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { findUnfinishedPreviousTask, type TaskAssignmentSummary } from '@/utils/reportDrafts';
+import { findUnfinishedTaskToWarnAbout, type TaskAssignmentSummary } from '@/utils/reportDrafts';
 
 const cTrackLogo = require('@/assets/images/C-Track.png');
 
@@ -50,7 +50,8 @@ export default function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [draftWarning, setDraftWarning] = useState<{
-    previousTask: TaskAssignmentSummary;
+    task: TaskAssignmentSummary;
+    isSelectedTask: boolean;
   } | null>(null);
 
   const filterOptions = ['Semua', 'Menunggu', 'Berjalan', 'Selesai'];
@@ -180,7 +181,7 @@ export default function HomeScreen() {
 
     try {
       const draftKeys = await AsyncStorage.getAllKeys();
-      const unfinishedTask = findUnfinishedPreviousTask(
+      const unfinishedTask = findUnfinishedTaskToWarnAbout(
         myTasks,
         task.takenTaskId,
         draftKeys,
@@ -189,7 +190,8 @@ export default function HomeScreen() {
 
       if (unfinishedTask) {
         setDraftWarning({
-          previousTask: unfinishedTask,
+          task: unfinishedTask,
+          isSelectedTask: unfinishedTask.takenTaskId === task.takenTaskId,
         });
         return;
       }
@@ -413,70 +415,75 @@ export default function HomeScreen() {
     );
   };
 
-  const renderTaskCard = (task: any) => (
-    <View key={task.takenTaskId} style={styles.taskCard}>
-      <View style={styles.taskHeader}>
-        <View style={styles.taskHeaderLeft}>
-          <View style={[
-            styles.priorityBadge,
-            { backgroundColor: getStatusColor(getTaskStatus(task)) }
-          ]}>
-            <Text style={styles.priorityBadgeText}>
-              {getStatusText(getTaskStatus(task))}
-            </Text>
+  const renderTaskCard = (task: any) => {
+    const taskStatus = getTaskStatus(task);
+    const displayStatus = taskStatus === 'in_progress' ? 'pending' : taskStatus;
+
+    return (
+      <View key={task.takenTaskId} style={styles.taskCard}>
+        <View style={styles.taskHeader}>
+          <View style={styles.taskHeaderLeft}>
+            <View style={[
+              styles.priorityBadge,
+              { backgroundColor: getStatusColor(displayStatus) }
+            ]}>
+              <Text style={styles.priorityBadgeText}>
+                {getStatusText(displayStatus)}
+              </Text>
+            </View>
+            <Text style={styles.taskId}>{task.ticketNumber || task.takenTaskId?.substring(0, 8)}</Text>
           </View>
-          <Text style={styles.taskId}>{task.ticketNumber || task.takenTaskId?.substring(0, 8)}</Text>
         </View>
-      </View>
-      <Text style={styles.taskTitle}>{task.task?.title}</Text>
-      <Text style={styles.taskDescription} numberOfLines={2}>
-        {task.task?.description}
-      </Text>
-      <View style={styles.taskMeta}>
-        <View style={styles.taskMetaItem}>
-          <IconSymbol size={14} name="location.fill" color="#86868b" />
-          <Text style={styles.taskMetaText} numberOfLines={1}>{task.task?.location}</Text>
-        </View>
-        <View style={styles.taskMetaItem}>
-          <IconSymbol size={14} name="calendar" color="#86868b" />
-          <Text style={styles.taskMetaText}>{task.date ? new Date(task.date).toLocaleDateString('id-ID') : ''}</Text>
-        </View>
-        {task.task && task.task.startTime && task.task.endTime && (
+        <Text style={styles.taskTitle}>{task.task?.title}</Text>
+        <Text style={styles.taskDescription} numberOfLines={2}>
+          {task.task?.description}
+        </Text>
+        <View style={styles.taskMeta}>
           <View style={styles.taskMetaItem}>
-            <IconSymbol size={14} name="clock" color="#86868b" />
-            <Text style={styles.taskMetaText}>
-              {formatTimeField(task.task.startTime)} - {formatTimeField(task.task.endTime)}
-            </Text>
+            <IconSymbol size={14} name="location.fill" color="#86868b" />
+            <Text style={styles.taskMetaText} numberOfLines={1}>{task.task?.location}</Text>
           </View>
-        )}
-      </View>
-      {getTaskStatus(task) === 'inactive' && (
-        <View style={styles.inactiveWarning}>
-          <IconSymbol size={14} name="exclamationmark.triangle.fill" color="#F59E0B" />
-          <Text style={styles.inactiveWarningText}>
-            Di luar jam kerja{task.task?.startTime && task.task?.endTime ? ` (${formatTimeField(task.task.startTime)} - ${formatTimeField(task.task.endTime)})` : ''}
-          </Text>
+          <View style={styles.taskMetaItem}>
+            <IconSymbol size={14} name="calendar" color="#86868b" />
+            <Text style={styles.taskMetaText}>{task.date ? new Date(task.date).toLocaleDateString('id-ID') : ''}</Text>
+          </View>
+          {task.task && task.task.startTime && task.task.endTime && (
+            <View style={styles.taskMetaItem}>
+              <IconSymbol size={14} name="clock" color="#86868b" />
+              <Text style={styles.taskMetaText}>
+                {formatTimeField(task.task.startTime)} - {formatTimeField(task.task.endTime)}
+              </Text>
+            </View>
+          )}
         </View>
-      )}
-      <View style={styles.taskFooter}>
-        {task.startTime && (
-          <View style={styles.deadlineContainer}>
-            <IconSymbol size={14} name="clock.fill" color="#3B82F6" />
-            <Text style={styles.startTimeText}>
-              {new Date(task.startTime).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+        {getTaskStatus(task) === 'inactive' && (
+          <View style={styles.inactiveWarning}>
+            <IconSymbol size={14} name="exclamationmark.triangle.fill" color="#F59E0B" />
+            <Text style={styles.inactiveWarningText}>
+              Di luar jam kerja{task.task?.startTime && task.task?.endTime ? ` (${formatTimeField(task.task.startTime)} - ${formatTimeField(task.task.endTime)})` : ''}
             </Text>
           </View>
         )}
-        <TouchableOpacity
-          style={styles.detailButton}
-          onPress={() => openTaskDetail(task)}
-        >
-          <Text style={styles.detailButtonText}>Detail</Text>
-          <IconSymbol size={14} name="arrow.right.circle.fill" color="#FFFFFF" />
-        </TouchableOpacity>
+        <View style={styles.taskFooter}>
+          {task.startTime && (
+            <View style={styles.deadlineContainer}>
+              <IconSymbol size={14} name="clock.fill" color="#3B82F6" />
+              <Text style={styles.startTimeText}>
+                {new Date(task.startTime).toLocaleString('id-ID', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              </Text>
+            </View>
+          )}
+          <TouchableOpacity
+            style={styles.detailButton}
+            onPress={() => openTaskDetail(task)}
+          >
+            <Text style={styles.detailButtonText}>Detail</Text>
+            <IconSymbol size={14} name="arrow.right.circle.fill" color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   const renderTaskSkeleton = () => (
     <View style={styles.tasksList}>
@@ -638,16 +645,18 @@ export default function HomeScreen() {
             />
             <Text style={styles.draftWarningTitle}>Tugas Belum Diselesaikan</Text>
             <Text style={styles.draftWarningMessage}>
-                Tugas sebelumnya masih berjalan atau laporannya tersimpan sebagai draf.
+              {draftWarning?.isSelectedTask
+                ? 'Tugas ini masih berjalan dan belum diselesaikan.'
+                : 'Tugas sebelumnya masih berjalan atau laporannya tersimpan sebagai draf.'}
             </Text>
-            {draftWarning?.previousTask.task?.location ? (
+            {draftWarning?.task.task?.location ? (
               <Text style={styles.draftWarningDetail}>
-                Lokasi: {draftWarning.previousTask.task.location}
+                Lokasi: {draftWarning.task.task.location}
               </Text>
             ) : null}
-            {formatDraftDate(draftWarning?.previousTask.date) ? (
+            {formatDraftDate(draftWarning?.task.date) ? (
               <Text style={styles.draftWarningDetail}>
-                Jadwal: {formatDraftDate(draftWarning?.previousTask.date)}
+                Jadwal: {formatDraftDate(draftWarning?.task.date)}
               </Text>
             ) : null}
             <TouchableOpacity

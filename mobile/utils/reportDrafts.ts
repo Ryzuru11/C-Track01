@@ -11,7 +11,7 @@ export interface TaskAssignmentSummary {
   };
 }
 
-export function findUnfinishedPreviousTask(
+export function findUnfinishedTaskToWarnAbout(
   tasks: TaskAssignmentSummary[],
   targetTakenTaskId: string,
   draftKeys: readonly string[],
@@ -24,7 +24,7 @@ export function findUnfinishedPreviousTask(
   const targetUserStatus = currentUserId
     ? targetTask.userStatuses?.[currentUserId]
     : undefined;
-  if ((targetUserStatus || targetTask.status) === 'in_progress') return undefined;
+  if ((targetUserStatus || targetTask.status) === 'in_progress') return targetTask;
 
   const savedDraftKeys = new Set(draftKeys);
 
