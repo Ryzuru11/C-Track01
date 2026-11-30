@@ -5,7 +5,6 @@
     "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/c-track-icon.png",
-    "scheme": "ctrack",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
