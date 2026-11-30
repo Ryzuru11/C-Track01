@@ -885,6 +885,8 @@ export const getReportsForTakenTask = async (
             ticketNumber: true,
             location: true,
             description: true,
+            latitude: true,
+            longitude: true,
           },
         },
       },
