@@ -52,6 +52,7 @@ export default function HomeScreen() {
   const [draftWarning, setDraftWarning] = useState<{
     task: TaskAssignmentSummary;
     isSelectedTask: boolean;
+    targetTakenTaskId: string;
   } | null>(null);
 
   const filterOptions = ['Semua', 'Menunggu', 'Berjalan', 'Selesai'];
@@ -192,6 +193,7 @@ export default function HomeScreen() {
         setDraftWarning({
           task: unfinishedTask,
           isSelectedTask: unfinishedTask.takenTaskId === task.takenTaskId,
+          targetTakenTaskId: task.takenTaskId,
         });
         return;
       }
@@ -208,7 +210,13 @@ export default function HomeScreen() {
   };
 
   const handleDraftWarningOk = () => {
+    const targetTakenTaskId = draftWarning?.targetTakenTaskId;
     setDraftWarning(null);
+
+    // Acknowledge the warning, then continue to the task the user tapped.
+    if (targetTakenTaskId) {
+      router.push(`/task-detail?taskId=${targetTakenTaskId}`);
+    }
   };
 
   const formatDraftDate = (date?: string | Date | null) => {
@@ -649,7 +657,7 @@ export default function HomeScreen() {
             <Text style={styles.draftWarningMessage}>
               {draftWarning?.isSelectedTask
                 ? 'Tugas ini masih berjalan dan belum diselesaikan.'
-                : 'Tugas sebelumnya masih berjalan atau laporannya tersimpan sebagai draf.'}
+                : 'Masih ada tugas yang berjalan atau laporannya tersimpan sebagai draf.'}
             </Text>
             {draftWarning?.task.task?.location ? (
               <Text style={styles.draftWarningDetail}>

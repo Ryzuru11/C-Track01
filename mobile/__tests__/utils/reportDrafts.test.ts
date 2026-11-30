@@ -69,12 +69,29 @@ describe('findUnfinishedTaskToWarnAbout', () => {
     expect(findUnfinishedTaskToWarnAbout(tasks, 'target', [], 'user1')).toBeUndefined();
   });
 
-  it('does not warn about a newer task while opening an earlier one', () => {
+  it('warns about the running task even when it is newer than the opened one', () => {
     const tasks = [
       { takenTaskId: 'task-2', status: 'in_progress' },
       { takenTaskId: 'task-1', status: 'pending' },
     ];
 
-    expect(findUnfinishedTaskToWarnAbout(tasks, 'task-1', [], null)).toBeUndefined();
+    expect(findUnfinishedTaskToWarnAbout(tasks, 'task-1', [], null)).toBe(tasks[0]);
+  });
+
+  it('prefers the task still in progress over a task that only has a saved draft', () => {
+    const tasks = [
+      { takenTaskId: 'task-3', status: 'pending' },
+      { takenTaskId: 'task-2', status: 'pending' },
+      { takenTaskId: 'task-1', status: 'in_progress' },
+    ];
+
+    expect(
+      findUnfinishedTaskToWarnAbout(
+        tasks,
+        'task-3',
+        [`${REPORT_DRAFT_KEY_PREFIX}task-2`],
+        null
+      )
+    ).toBe(tasks[2]);
   });
 });
