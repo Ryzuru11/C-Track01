@@ -254,7 +254,9 @@ export default function HomeScreen() {
   };
 
   const getFilteredTasks = () => {
-    let filtered = myTasks;
+    // Sort a copy: myTasks must keep the backend's newest-first order, which the
+    // unfinished-task warning relies on to tell "previous" tasks from newer ones.
+    let filtered = [...myTasks];
 
     if (selectedFilter !== 'Semua') {
       filtered = myTasks.filter((task) => {
