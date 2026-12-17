@@ -7,10 +7,17 @@
  */
 
 // ============================================
-// PRODUCTION CONFIG - VPS C-Track
+// LOCAL DEVELOPMENT CONFIG (Gunakan IP laptop Anda)
+// Jalankan 'ipconfig' di terminal untuk melihat IPv4 Anda
 // ============================================
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'https://ctrack.gogo.web.id/api';
+const LOCAL_IP = '10.131.170.20'; // GANTI INI dengan IPv4 Anda dari ipconfig
+export const API_BASE_URL = `http://${LOCAL_IP}:8017/api`;
+
+// ============================================
+// PRODUCTION CONFIG - VPS C-Track (Comment jika sedang dev)
+// ============================================
+// export const API_BASE_URL =
+//  process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'https://ctrack.gogo.web.id/api';
 
 // ============================================
 // WEBSOCKET CONFIG - Untuk real-time tracking

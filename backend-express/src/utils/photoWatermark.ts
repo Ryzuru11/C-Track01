@@ -32,7 +32,7 @@ async function fetchStaticMap(lat: number, lon: number, width: number, height: n
     const zoom = 16;
     // Menggunakan staticmap.openstreetmap.de sebagai provider gratisan standar
     const apiUrl = `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lon}&zoom=${zoom}&size=${width}x${height}&maptype=mapnik&markers=${lat},${lon},blue-marker`;
-
+   
     const response = await axios.get(apiUrl, { responseType: 'arraybuffer' });
     const base64 = Buffer.from(response.data, 'binary').toString('base64');
     return `data:image/png;base64,${base64}`;
