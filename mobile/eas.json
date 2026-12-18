@@ -24,7 +24,7 @@
         "buildType": "apk"
       },
       "env": {
-        "API_BASE_URL": "http://202.169.232.241:8017/api",
+        "API_BASE_URL": "http://ctrack.gogo.web.id/api",
         "ORG_GRADLE_PROJECT_reactNativeArchitectures": "armeabi-v7a,arm64-v8a",
         "EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK": "1"
       },

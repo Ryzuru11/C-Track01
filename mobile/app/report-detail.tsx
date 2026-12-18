@@ -11,6 +11,8 @@ import { CapturedReportPhoto, reportsAPI, tasksAPI } from '@/services/api';
 import { API_BASE_URL } from '@/config/api.config';
 import { showToast, showDialog } from '@/utils/alert';
 import { REPORT_DRAFT_KEY_PREFIX } from '@/utils/reportDrafts';
+import { distanceInMeters } from '@/utils/osmMiniMap';
+import { PhotoWatermarkOverlay } from '@/components/PhotoWatermarkOverlay';
 
 interface LocationPoint {
   id: string;
@@ -27,27 +29,11 @@ interface Photo {
   capture?: Omit<CapturedReportPhoto, 'image'>;
 }
 
+type ViewerPhotoItem = Pick<Photo, 'uri' | 'capture'>;
+
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MAX_REPORT_PHOTOS = 3;
 const MAX_TASK_DISTANCE_METERS = 100;
-
-function distanceInMeters(
-  latitude: number,
-  longitude: number,
-  targetLatitude: number,
-  targetLongitude: number,
-): number {
-  const earthRadiusMeters = 6_371_000;
-  const latitudeDelta = ((targetLatitude - latitude) * Math.PI) / 180;
-  const longitudeDelta = ((targetLongitude - longitude) * Math.PI) / 180;
-  const latitudeFrom = (latitude * Math.PI) / 180;
-  const latitudeTo = (targetLatitude * Math.PI) / 180;
-  const haversine =
-    Math.sin(latitudeDelta / 2) ** 2 +
-    Math.cos(latitudeFrom) * Math.cos(latitudeTo) * Math.sin(longitudeDelta / 2) ** 2;
-
-  return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
-}
 
 function attachPhotoImage(photo: Photo, image: string): CapturedReportPhoto {
   if (!photo.capture) {
@@ -58,11 +44,13 @@ function attachPhotoImage(photo: Photo, image: string): CapturedReportPhoto {
 }
 
 // ── Fullscreen Image Viewer ────────────────────────────────────
-const ImageViewerModal = ({ images, initialIndex, visible, onClose }: {
-  images: string[];
+const ImageViewerModal = ({ photos, initialIndex, visible, onClose, taskLatitude, taskLongitude }: {
+  photos: ViewerPhotoItem[];
   initialIndex: number;
   visible: boolean;
   onClose: () => void;
+  taskLatitude?: number;
+  taskLongitude?: number;
 }) => {
   const [currentIdx, setCurrentIdx] = useState(initialIndex);
 
@@ -75,9 +63,9 @@ const ImageViewerModal = ({ images, initialIndex, visible, onClose }: {
         <TouchableOpacity style={ivStyles.closeBtn} onPress={onClose}>
           <Text style={ivStyles.closeText}>✕</Text>
         </TouchableOpacity>
-        <Text style={ivStyles.counter}>{currentIdx + 1} / {images.length}</Text>
+        <Text style={ivStyles.counter}>{currentIdx + 1} / {photos.length}</Text>
         <FlatList
-          data={images}
+          data={photos}
           horizontal
           pagingEnabled
           initialScrollIndex={initialIndex}
@@ -90,10 +78,21 @@ const ImageViewerModal = ({ images, initialIndex, visible, onClose }: {
           renderItem={({ item }) => (
             <View style={{ width: SCREEN_WIDTH, height: "100%", justifyContent: "center", alignItems: "center" }}>
               <Image
-                source={{ uri: item }}
+                source={{ uri: item.uri }}
                 style={{ width: "100%", height: "100%" }}
                 resizeMode="contain"
               />
+              {item.capture && (
+                <PhotoWatermarkOverlay
+                  capturedAt={item.capture.capturedAt}
+                  latitude={item.capture.latitude}
+                  longitude={item.capture.longitude}
+                  taskLatitude={taskLatitude}
+                  taskLongitude={taskLongitude}
+                  variant="viewer"
+                  style={{ bottom: 28 }}
+                />
+              )}
             </View>
           )}
           showsHorizontalScrollIndicator={false}
@@ -149,12 +148,23 @@ export default function ReportDetailScreen() {
   const [reportData, setReportData] = useState<any>(null);
   const [isReadOnly, setIsReadOnly] = useState(false);
   const [loadingPhotos, setLoadingPhotos] = useState<Record<string, boolean>>({});
-  const [viewerImages, setViewerImages] = useState<string[]>([]);
+  const [viewerPhotos, setViewerPhotos] = useState<ViewerPhotoItem[]>([]);
   const [viewerIndex, setViewerIndex] = useState(0);
   const [viewerVisible, setViewerVisible] = useState(false);
 
-  const openViewer = (images: string[], index: number) => {
-    setViewerImages(images);
+  const rawTaskLatitude = taskData?.taskLatitude ?? reportData?.takenTask?.task?.latitude;
+  const rawTaskLongitude = taskData?.taskLongitude ?? reportData?.takenTask?.task?.longitude;
+  const resolvedTaskLatitude =
+    rawTaskLatitude !== undefined && rawTaskLatitude !== null && Number.isFinite(Number(rawTaskLatitude))
+      ? Number(rawTaskLatitude)
+      : undefined;
+  const resolvedTaskLongitude =
+    rawTaskLongitude !== undefined && rawTaskLongitude !== null && Number.isFinite(Number(rawTaskLongitude))
+      ? Number(rawTaskLongitude)
+      : undefined;
+
+  const openViewer = (items: ViewerPhotoItem[], index: number) => {
+    setViewerPhotos(items);
     setViewerIndex(index);
     setViewerVisible(true);
   };
@@ -726,8 +736,8 @@ export default function ReportDetailScreen() {
           onPress: async () => {
             setIsSubmitting(true);
             try {
-              // Convert captured photos to base64 while keeping their GPS evidence.
-              console.log('Converting verified photos to base64...');
+              // The backend applies the permanent watermark when it stores the photo.
+              console.log('Mengirim foto terverifikasi untuk diproses backend...');
               const capturedPhotos = await Promise.all(
                 photos.map(async (photo) =>
                   attachPhotoImage(photo, await convertImageToBase64(photo.uri))
@@ -836,10 +846,12 @@ export default function ReportDetailScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ImageViewerModal
-        images={viewerImages}
+        photos={viewerPhotos}
         initialIndex={viewerIndex}
         visible={viewerVisible}
         onClose={() => setViewerVisible(false)}
+        taskLatitude={resolvedTaskLatitude}
+        taskLongitude={resolvedTaskLongitude}
       />
       {/* Header */}
       <View style={styles.header}>
@@ -1042,9 +1054,8 @@ export default function ReportDetailScreen() {
                           <TouchableOpacity
                             activeOpacity={0.85}
                             onPress={() => {
-                              const imgUris = photos.map(p => p.uri);
                               const idx = photos.findIndex(p => p.id === photo.id);
-                              openViewer(imgUris, idx);
+                              openViewer(photos, idx);
                             }}
                             style={{ width: '100%', height: '100%' }}
                           >
@@ -1067,23 +1078,14 @@ export default function ReportDetailScreen() {
                             />
                           </TouchableOpacity>
                           {photo.capture && (
-                            <View pointerEvents="none" style={styles.photoWatermarkPreview}>
-                              <View style={styles.photoWatermarkText}>
-                                <Text numberOfLines={1} style={styles.photoWatermarkTitle}>C-TRACK • BUKTI FOTO</Text>
-                                <Text numberOfLines={1} style={styles.photoWatermarkDetail}>
-                                  {new Date(photo.capture.capturedAt).toLocaleString('id-ID')}
-                                </Text>
-                                <Text numberOfLines={1} style={styles.photoWatermarkDetail}>
-                                  {photo.capture.latitude.toFixed(5)}, {photo.capture.longitude.toFixed(5)}
-                                </Text>
-                              </View>
-                              <View style={styles.miniMapPreview}>
-                                <View style={styles.miniMapRoadHorizontal} />
-                                <View style={styles.miniMapRoadVertical} />
-                                <View style={styles.miniMapTaskPin} />
-                                <View style={styles.miniMapUserPin} />
-                              </View>
-                            </View>
+                            <PhotoWatermarkOverlay
+                              capturedAt={photo.capture.capturedAt}
+                              latitude={photo.capture.latitude}
+                              longitude={photo.capture.longitude}
+                              taskLatitude={resolvedTaskLatitude}
+                              taskLongitude={resolvedTaskLongitude}
+                              variant="thumbnail"
+                            />
                           )}
                           {(isNewReport || isEditingReport) && (
                             <TouchableOpacity
@@ -1505,76 +1507,6 @@ const styles = StyleSheet.create({
   photoImage: {
     width: '100%',
     height: '100%',
-  },
-  photoWatermarkPreview: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    minHeight: 58,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-    backgroundColor: 'rgba(16, 24, 32, 0.86)',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  photoWatermarkText: {
-    flex: 1,
-  },
-  photoWatermarkTitle: {
-    color: '#ffffff',
-    fontSize: 9,
-    fontWeight: '700',
-  },
-  photoWatermarkDetail: {
-    color: '#e5e7eb',
-    fontSize: 8,
-  },
-  miniMapPreview: {
-    width: 42,
-    height: 42,
-    borderRadius: 5,
-    overflow: 'hidden',
-    backgroundColor: '#e5e7eb',
-  },
-  miniMapRoadHorizontal: {
-    position: 'absolute',
-    top: 13,
-    left: 0,
-    right: 0,
-    height: 6,
-    backgroundColor: '#ffffff',
-  },
-  miniMapRoadVertical: {
-    position: 'absolute',
-    left: 19,
-    top: 0,
-    bottom: 0,
-    width: 6,
-    backgroundColor: '#ffffff',
-  },
-  miniMapTaskPin: {
-    position: 'absolute',
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    left: 9,
-    top: 22,
-    backgroundColor: '#dc2626',
-    borderWidth: 1,
-    borderColor: '#ffffff',
-  },
-  miniMapUserPin: {
-    position: 'absolute',
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    right: 7,
-    top: 8,
-    backgroundColor: '#2563eb',
-    borderWidth: 1,
-    borderColor: '#ffffff',
   },
   uploadPhotoPlaceholder: {
     flex: 1,

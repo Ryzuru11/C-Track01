@@ -505,11 +505,16 @@ export default function LoginScreen() {
                     <Text style={styles.loginButtonText}>Signing In...</Text>
                   </View>
                 ) : (
-                  <>
-                    <Text style={styles.loginButtonText}>Sign In</Text>
-                    <IconSymbol size={20} name="arrow.right" color="#FFFFFF" />
-                  </>
+                  <Text style={styles.loginButtonText}>Sign In</Text>
                 )}
+              </TouchableOpacity>
+
+              {/* Debug Connection Button */}
+              <TouchableOpacity
+                style={styles.debugButton}
+                onPress={testAPIConnection}
+              >
+                <Text style={styles.debugButtonText}>Cek Koneksi ke Server</Text>
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -691,6 +696,17 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.45,
     shadowRadius: 10,
     elevation: 8,
+  },
+  debugButton: {
+    alignSelf: 'center',
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  debugButtonText: {
+    color: '#4B5563',
+    fontSize: 13,
+    fontWeight: '600',
   },
   loginButtonDisabled: {
     opacity: 0.6,

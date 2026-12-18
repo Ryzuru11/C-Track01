@@ -6,9 +6,6 @@
  * PORT: 8017 (production di VPS)
  */
 
-// ============================================
-// PRODUCTION CONFIG - VPS C-Track
-// ============================================
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL?.trim() || 'https://ctrack.gogo.web.id/api';
 

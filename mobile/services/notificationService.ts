@@ -224,8 +224,8 @@ export async function registerForPushNotificationsAsync(): Promise<string | unde
     await setupAndroidNotificationChannels();
 
     // STEP 2: Check device
-    if (!Device.isDevice) {
-      console.log('⏭️ Running on simulator/emulator - notifications disabled');
+    if (!Device.isDevice || Constants.appOwnership === 'expo') {
+      console.log('⏭️ Running on Expo Go or simulator - notifications disabled');
       return undefined;
     }
 

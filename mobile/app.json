@@ -5,7 +5,6 @@
     "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/c-track-icon.png",
-    "scheme": "ctrack",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
@@ -98,12 +97,16 @@
       "reactCompiler": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "fe887f3d-362c-47f1-9b2b-1b0775937a32"
+        "projectId": "65c0fd85-207e-47fd-8070-238ce7d16869"
       }
     },
-    "owner": "wijayayaya",
+    "owner": "abdy12amar",
     "runtimeVersion": {
       "policy": "appVersion"
     },
