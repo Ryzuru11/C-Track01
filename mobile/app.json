@@ -82,7 +82,8 @@
         {
           "android": {
             "usesCleartextTraffic": true,
-            "minSdkVersion": 31
+            "minSdkVersion": 31,
+            "googleServicesFile": "./google-services.json"
           }
         }
       ],
