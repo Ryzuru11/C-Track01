@@ -11,7 +11,7 @@
 // Jalankan 'ipconfig' di terminal untuk melihat IPv4 Anda
 // ============================================
 const LOCAL_IP = '10.131.170.20'; // GANTI INI dengan IPv4 Anda dari ipconfig
-export const API_BASE_URL = `http://${LOCAL_IP}:8017/api`;
+export const API_BASE_URL = 'http://ctrack.gogo.web.id/api'; 
 
 // ============================================
 // PRODUCTION CONFIG - VPS C-Track (Comment jika sedang dev)
