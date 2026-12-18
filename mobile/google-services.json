@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "689097322328",
+    "project_id": "ctrack-app",
+    "storage_bucket": "ctrack-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:689097322328:android:af311fd690bb91c67a3f2d",
+        "android_client_info": {
+          "package_name": "com.lifemedia.trackingapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD67Z-GsGtAB1BOdzUOx3YsKL3oOnsgft8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
