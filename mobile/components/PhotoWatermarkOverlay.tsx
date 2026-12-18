@@ -166,8 +166,8 @@ export function PhotoWatermarkOverlay({
           />
         </View>
 
-        <View style={styles.googleBranding}>
-          <Text style={styles.googleText}>Google</Text>
+        <View style={styles.mapAttribution}>
+          <Text style={styles.mapAttributionText}>© OpenStreetMap</Text>
         </View>
       </View>
 
@@ -178,15 +178,9 @@ export function PhotoWatermarkOverlay({
         <Text style={[styles.detail, isViewer ? styles.detailViewer : styles.detailThumbnail]}>
           {latitudeText}, {longitudeText}
         </Text>
-        <Text style={[styles.detail, isViewer ? styles.detailViewer : styles.detailThumbnail]}>
-          Altitude: 0.0msnm
-        </Text>
-        <Text style={[styles.detail, isViewer ? styles.detailViewer : styles.detailThumbnail]}>
-          Speed: 0.0km/h
-        </Text>
         {distanceMeters !== null && (
           <Text style={[styles.detail, isViewer ? styles.detailViewer : styles.detailThumbnail, { fontWeight: '700' }]}>
-            Jarak: {distanceMeters}m dari lokasi
+            Jarak: {distanceMeters}m dari lokasi tugas
           </Text>
         )}
       </View>
@@ -267,16 +261,17 @@ const styles = StyleSheet.create({
   centerPinIcon: {
     tintColor: '#FF0000', // Red marker like Google Maps
   },
-  googleBranding: {
+  mapAttribution: {
     position: 'absolute',
     bottom: 2,
     left: 4,
     zIndex: 5,
   },
-  googleText: {
-    color: '#4285F4',
+  mapAttributionText: {
+    color: '#ffffff',
     fontSize: 8,
-    fontWeight: 'bold',
-    opacity: 0.8,
+    textShadowColor: 'rgba(0, 0, 0, 0.9)',
+    textShadowOffset: { width: 1, height: 1 },
+    textShadowRadius: 2,
   },
 });

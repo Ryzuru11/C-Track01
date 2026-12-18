@@ -13,7 +13,6 @@ import { showToast, showDialog } from '@/utils/alert';
 import { REPORT_DRAFT_KEY_PREFIX } from '@/utils/reportDrafts';
 import { distanceInMeters } from '@/utils/osmMiniMap';
 import { PhotoWatermarkOverlay } from '@/components/PhotoWatermarkOverlay';
-import { processImageWithWatermark } from '@/utils/watermarkProcessor';
 
 interface LocationPoint {
   id: string;
@@ -737,22 +736,12 @@ export default function ReportDetailScreen() {
           onPress: async () => {
             setIsSubmitting(true);
             try {
-              // CLIENT-SIDE WATERMARKING
-              console.log('Memproses watermark di HP...');
+              // The backend applies the permanent watermark when it stores the photo.
+              console.log('Mengirim foto terverifikasi untuk diproses backend...');
               const capturedPhotos = await Promise.all(
-                photos.map(async (photo) => {
-                  if (!photo.capture) throw new Error('Foto tidak memiliki data GPS');
-                  
-                  // "Bakar" watermark ke gambar
-                  const watermarkedBase64 = await processImageWithWatermark({
-                    uri: photo.uri,
-                    latitude: photo.capture.latitude,
-                    longitude: photo.capture.longitude,
-                    capturedAt: photo.capture.capturedAt,
-                  });
-
-                  return attachPhotoImage(photo, watermarkedBase64);
-                })
+                photos.map(async (photo) =>
+                  attachPhotoImage(photo, await convertImageToBase64(photo.uri))
+                )
               );
 
               // Get taken_task_id from taskData

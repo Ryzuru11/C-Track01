@@ -697,6 +697,17 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 8,
   },
+  debugButton: {
+    alignSelf: 'center',
+    marginTop: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  debugButtonText: {
+    color: '#4B5563',
+    fontSize: 13,
+    fontWeight: '600',
+  },
   loginButtonDisabled: {
     opacity: 0.6,
   },

@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.lifemedia.trackingapp",
+      "googleServicesFile": "./google-services.json",
       "icon": "./assets/images/c-track-icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/c-track-icon.png",
@@ -82,8 +83,7 @@
         {
           "android": {
             "usesCleartextTraffic": true,
-            "minSdkVersion": 31,
-            "googleServicesFile": "./google-services.json"
+            "minSdkVersion": 31
           }
         }
       ],
